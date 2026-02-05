@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SMRK Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0e1621;
+            margin: 0;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* Telegram-style Pattern Background */
+        .chat-area {
+            background-color: #0e1621;
+            background-image: url("https://www.transparenttextures.com/patterns/cubes.png");
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Premium Message Bubbles */
+        .bubble {
+            position: relative;
+            max-width: 75%;
+            padding: 10px 14px;
+            font-size: 15px;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+
+        .bubble-in {
+            background-color: #182533;
+            color: #fff;
+            border-radius: 14px 14px 14px 4px;
+            align-self: flex-start;
+        }
+
+        .bubble-out {
+            background-color: #2b5278;
+            color: #fff;
+            border-radius: 14px 14px 4px 14px;
+            align-self: flex-end;
+        }
+
+        .bubble-meta {
+            font-size: 10px;
+            opacity: 0.5;
+            margin-left: 8px;
+            float: right;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        /* Sidebar Glassmorphism */
+        .sidebar {
+            background: #17212b;
+            border-right: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* Custom Scrollbar */
+        #chat-window::-webkit-scrollbar { width: 5px; }
+        #chat-window::-webkit-scrollbar-thumb { background: #333f4d; border-radius: 10px; }
+
+        /* Auth Screen */
+        .auth-card {
+            background: #17212b;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-field {
+            background: #242f3d;
+            border: 1px solid #2f3b4a;
+            color: white;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: #40a7e3;
+            outline: none;
+        }
+
+        .tg-blue-btn {
+            background-color: #40a7e3;
+            transition: all 0.2s;
+        }
+
+        .tg-blue-btn:hover {
+            background-color: #3996cc;
+            transform: translateY(-1px);
+        }
+
+        .tg-blue-btn:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHENTICATION SCREEN -->
+    <div id="auth-view" class="flex items-center justify-center min-h-screen p-4 bg-[#0e1621]">
+        <div class="auth-card w-full max-w-sm rounded-[32px] p-10 flex flex-col items-center">
+            <div class="w-20 h-20 tg-blue-btn rounded-full flex items-center justify-center mb-6 shadow-2xl">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.96 1.25-5.54 3.69-.52.37-1 .55-1.42.54-.46-.01-1.35-.26-2.01-.48-.81-.27-1.46-.42-1.4-.88.03-.24.36-.49.99-.75 3.84-1.67 6.41-2.77 7.7-3.3 3.66-1.51 4.42-1.77 4.92-1.78.11 0 .35.03.51.16.13.11.17.26.18.37 0 .09 0 .18-.01.27z"/></svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-1">SMRK Chat</h2>
+            <p class="text-gray-400 text-sm mb-8 text-center">A high-speed, secure messaging experience</p>
+            
+            <div class="w-full space-y-4">
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-gray-500 uppercase px-1">Your Username</label>
+                    <input type="text" id="my-id" class="input-field w-full p-4 rounded-2xl font-medium" value="Alice">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-gray-500 uppercase px-1">Friend's Username</label>
+                    <input type="text" id="target-id" class="input-field w-full p-4 rounded-2xl font-medium" value="Bob">
+                </div>
+                <button onclick="startSMRK()" id="login-btn" class="w-full py-4 mt-4 tg-blue-btn text-white font-bold rounded-2xl shadow-lg">
+                    Start Chatting
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CHAT INTERFACE -->
+    <div id="main-view" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- Desktop Sidebar -->
+        <aside class="sidebar w-80 hidden md:flex flex-col">
+            <div class="p-6 border-b border-white/5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center font-bold text-white shadow-lg" id="sidebar-avatar">S</div>
+                    <div>
+                        <h3 class="font-bold text-sm tracking-wide" id="sidebar-name">SMRK User</h3>
+                        <p class="text-[11px] text-blue-400 font-semibold uppercase tracking-widest">Active Now</p>
+                    </div>
+                </div>
+            </div>
+            <div class="flex-grow p-6 flex flex-col items-center justify-center text-center">
+                <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mb-4">
+                    <svg viewBox="0 0 24 24" width="30" height="30" fill="#40a7e3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                </div>
+                <p class="text-gray-500 text-sm font-medium">Select a contact to view their profile and media.</p>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="flex-grow chat-area">
+            
+            <!-- Dynamic Header -->
+            <header class="bg-[#17212b] h-16 flex items-center px-4 shadow-lg shrink-0 z-10 border-b border-white/5">
+                <div class="md:hidden mr-4 cursor-pointer p-1 rounded-full hover:bg-white/5 transition" onclick="location.reload()">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center font-bold text-lg shadow-inner" id="header-avatar">?</div>
+                <div class="flex-grow ml-4">
+                    <h2 class="font-bold text-[16px] leading-tight" id="header-title">SMRK Chat</h2>
+                    <p class="text-[12px] text-blue-400 font-medium">online</p>
+                </div>
+                <div class="flex gap-5 text-gray-400">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="cursor-pointer hover:text-white transition"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="cursor-pointer hover:text-white transition"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </div>
+            </header>
+
+            <!-- Messages Window -->
+            <div id="chat-window" class="flex-grow p-4 overflow-y-auto flex flex-col space-y-2">
+                <!-- Messages -->
+            </div>
+
+            <!-- Composer Bar -->
+            <div class="p-3 bg-[#17212b] flex items-end gap-3 shrink-0">
+                <div class="p-2.5 text-gray-400 cursor-pointer hover:bg-white/5 rounded-full transition mb-0.5">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </div>
+                <div class="flex-grow bg-[#242f3d] rounded-[22px] py-3 px-4 mb-1 border border-transparent focus-within:border-blue-500/30 transition-all">
+                    <textarea id="msg-input" placeholder="Write a message..." rows="1" class="w-full bg-transparent outline-none resize-none text-[16px] placeholder-gray-500" onkeydown="handleKey(event)"></textarea>
+                </div>
+                <button onclick="sendSMRKMsg()" class="p-3.5 bg-[#2b5278] text-white rounded-full hover:bg-[#386a9c] transition active:scale-90 mb-1 shadow-xl">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- SEND BIRD CORE SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/sendbird@3.0.150/SendBird.min.js"></script>
+    <script>
+        const APP_ID = "FBE4B08A-A45A-433C-A657-347E5DD8B667";
+        let sb, channel, currentUserId;
+
+        function startSMRK() {
+            const me = document.getElementById('my-id').value.trim();
+            const target = document.getElementById('target-id').value.trim();
+            if(!me || !target) return;
+
+            const loginBtn = document.getElementById('login-btn');
+            loginBtn.innerHTML = "Connecting...";
+            loginBtn.disabled = true;
+
+            sb = new SendBird({ appId: APP_ID });
+
+            sb.connect(me, (user, err) => {
+                if(err) {
+                    alert("Auth Failed. Check Sendbird Application ID.");
+                    loginBtn.innerHTML = "Start Chatting";
+                    loginBtn.disabled = false;
+                    return;
+                }
+
+                currentUserId = me;
+                document.getElementById('sidebar-name').textContent = me;
+                document.getElementById('sidebar-avatar').textContent = me.charAt(0).toUpperCase();
+                document.getElementById('header-title').textContent = target;
+                document.getElementById('header-avatar').textContent = target.charAt(0).toUpperCase();
+
+                // Create/Get 1-on-1 Group Channel
+                sb.GroupChannel.createChannelWithUserIds([me, target], true, (groupChannel, gErr) => {
+                    if(gErr) return alert("Channel Initialization error");
+                    channel = groupChannel;
+                    
+                    document.getElementById('auth-view').classList.add('hidden');
+                    document.getElementById('main-view').classList.remove('hidden');
+                    
+                    fetchHistory();
+                    attachListener();
+                });
+            });
+        }
+
+        function fetchHistory() {
+            const query = channel.createPreviousMessageListQuery();
+            query.limit = 40;
+            query.load((messages) => {
+                messages.reverse().forEach(renderSMRKMsg);
+                scrollDown();
+            });
+        }
+
+        function attachListener() {
+            const handler = new sb.ChannelHandler();
+            handler.onMessageReceived = (c, m) => {
+                if(c.url === channel.url) renderSMRKMsg(m);
+                scrollDown();
+            };
+            sb.addChannelHandler('SMRK_MAIN_HANDLER', handler);
+        }
+
+        function renderSMRKMsg(m) {
+            const window = document.getElementById('chat-window');
+            const isMe = m.sender.userId === currentUserId;
+            const time = new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex w-full mb-1 ${isMe ? 'justify-end' : 'justify-start'}`;
+            msgDiv.innerHTML = `
+                <div class="bubble ${isMe ? 'bubble-out' : 'bubble-in'}">
+                    ${m.message}
+                    <span class="bubble-meta">${time}</span>
+                </div>
+            `;
+            window.appendChild(msgDiv);
+            scrollDown();
+        }
+
+        function sendSMRKMsg() {
+            const input = document.getElementById('msg-input');
+            const val = input.value.trim();
+            if(!val) return;
+
+            channel.sendUserMessage(val, (m, err) => {
+                if(!err) renderSMRKMsg(m);
+                input.value = "";
+                input.style.height = 'auto';
+            });
+        }
+
+        function handleKey(e) {
+            if(e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendSMRKMsg();
+            }
+        }
+
+        function scrollDown() {
+            const win = document.getElementById('chat-window');
+            win.scrollTo({ top: win.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Auto-expand textarea height
+        const textarea = document.getElementById('msg-input');
+        textarea.addEventListener("input", function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + "px";
+        });
+    </script>
+</body>
+</html>
+
